@@ -38,6 +38,8 @@ export async function sendCapiEvent(opts: {
   clientIp?: string | null
   userAgent?: string | null
   eventSourceUrl?: string | null
+  /** Instant Form lead id. Turns the event into a CRM conversion-leads event. */
+  leadId?: string | null
   customData?: Record<string, unknown>
 }): Promise<{ ok: boolean; status: string }> {
   if (!capiConfigured()) return { ok: false, status: 'not-configured' }
@@ -54,15 +56,27 @@ export async function sendCapiEvent(opts: {
   if (opts.clientIp) user_data.client_ip_address = opts.clientIp
   if (opts.userAgent) user_data.client_user_agent = opts.userAgent
 
+  // An Instant Form lead never visited the site. Meta's conversion-leads format
+  // matches the CRM outcome to the form submission by lead_id instead, and
+  // expects a system_generated event from a named CRM.
+  const fromForm = Boolean(opts.leadId && /^\d+$/.test(opts.leadId))
+  // lead_id is an int64 that can exceed Number.MAX_SAFE_INTEGER, so it is
+  // spliced into the JSON as raw digits rather than through Number().
+  const LEAD_ID_SLOT = '__lead_id__'
+  if (fromForm) user_data.lead_id = LEAD_ID_SLOT
+
   const event: Record<string, unknown> = {
     event_name: opts.eventName,
     event_time: Math.floor(Date.now() / 1000),
-    action_source: 'website',
+    action_source: fromForm ? 'system_generated' : 'website',
     user_data,
   }
   if (opts.eventId) event.event_id = opts.eventId
   if (opts.eventSourceUrl) event.event_source_url = opts.eventSourceUrl
-  if (opts.customData) event.custom_data = opts.customData
+  const customData = fromForm
+    ? { ...opts.customData, event_source: 'crm', lead_event_source: 'Lateef Properties CRM' }
+    : opts.customData
+  if (customData) event.custom_data = customData
 
   const payload: Record<string, unknown> = { data: [event] }
   if (process.env.META_CAPI_TEST_EVENT_CODE) {
@@ -77,7 +91,9 @@ export async function sendCapiEvent(opts: {
       {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
+        body: fromForm
+          ? JSON.stringify(payload).replace(`"${LEAD_ID_SLOT}"`, opts.leadId as string)
+          : JSON.stringify(payload),
         signal: controller.signal,
       },
     )

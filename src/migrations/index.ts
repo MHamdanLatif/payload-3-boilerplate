@@ -1,3 +1,4 @@
+import * as metaLeadId from './20261126_000000_meta_lead_id'
 import * as korangiCreek from './20261119_000000_korangi_creek'
 import * as siteVisitPending from './20261119_000001_site_visit_pending'
 import * as financeIssueResolutions from './20261118_000000_finance_issue_resolutions'
@@ -127,4 +128,5 @@ export const migrations = [
   { up: financeIssueResolutions.up, down: financeIssueResolutions.down, name: '20261118_000000_finance_issue_resolutions' },
   { up: korangiCreek.up, down: korangiCreek.down, name: '20261119_000000_korangi_creek' },
   { up: siteVisitPending.up, down: siteVisitPending.down, name: '20261119_000001_site_visit_pending' },
+  { up: metaLeadId.up, down: metaLeadId.down, name: '20261126_000000_meta_lead_id' },
 ];

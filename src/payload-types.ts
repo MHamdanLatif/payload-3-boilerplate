@@ -1782,6 +1782,7 @@ export interface Lead {
    * Ad / campaign name, for leads synced from a Meta Instant Form.
    */
   metaAdName?: string | null;
+  metaLeadId?: string | null;
   brochureHeadline?: string | null;
   brochurePdfPrimary?: (number | null) | Media;
   brochurePdfSecondary?: (number | null) | Media;
@@ -3586,6 +3587,7 @@ export interface LeadsSelect<T extends boolean = true> {
   clientIp?: T;
   userAgent?: T;
   metaAdName?: T;
+  metaLeadId?: T;
   brochureHeadline?: T;
   brochurePdfPrimary?: T;
   brochurePdfSecondary?: T;

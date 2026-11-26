@@ -254,6 +254,16 @@ export const Leads: CollectionConfig = {
           type: 'text',
           admin: { description: 'Ad / campaign name, for leads synced from a Meta Instant Form.' },
         },
+        {
+          // Unique: the webhook and the backup sync can both see the same lead.
+          // Also sent back to Meta with QualifiedLead/DisqualifiedLead, which is
+          // how Meta matches a CRM outcome to the exact form submission.
+          name: 'metaLeadId',
+          type: 'text',
+          unique: true,
+          index: true,
+          admin: { readOnly: true, description: 'Meta Instant Form lead ID. Set automatically.' },
+        },
       ],
     },
 

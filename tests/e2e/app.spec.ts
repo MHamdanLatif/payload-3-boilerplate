@@ -6,6 +6,7 @@ import { verifyFinanceFunding } from './finance-funding'
 import { verifyProjectMarketing } from './project-marketing'
 import { verifyLeadDelete } from './lead-delete'
 import { verifyPackAssetsLive } from './pack-assets'
+import { verifyMetaLeadgen } from './meta-leadgen'
 import { expect, test, type Locator, type Page } from '@playwright/test'
 import { createHmac } from 'node:crypto'
 
@@ -223,6 +224,7 @@ test('supports onboarding, seeding, and comment moderation', async ({ browser, p
   await createFirstAdmin(page)
   await seedDatabase(page)
   await verifyCrmActions(page)
+  await verifyMetaLeadgen(page)
   await verifyMobileCrm(page)
   await verifyDeviceLimit(browser, page)
 

@@ -103,6 +103,7 @@ async function onStatusChange(
     fbclid: doc.fbclid,
     clientIp: doc.clientIp,
     userAgent: doc.userAgent,
+    leadId: doc.metaLeadId,
     customData: {
       lead_status: now,
       lead_source: doc.metaAdName || doc.source || doc.sourceKind || 'website',

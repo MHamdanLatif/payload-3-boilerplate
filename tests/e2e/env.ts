@@ -44,3 +44,8 @@ export const dockerComposeEnv = {
   POSTGRES_PASSWORD: postgresPassword,
   POSTGRES_PORT: String(postgresPort),
 }
+
+// Meta Instant Form webhook: the app's Graph calls go to a stub on this port.
+export const metaGraphPort = Number(process.env.E2E_META_GRAPH_PORT ?? '54401')
+export const metaAppSecret = 'e2e-meta-app-secret'
+export const metaVerifyToken = 'e2e-verify-token'
