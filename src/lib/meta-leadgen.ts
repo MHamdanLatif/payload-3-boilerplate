@@ -87,8 +87,8 @@ export type ProjectOption = {
 const norm = (s: string) => ` ${s.toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim()} `
 
 /**
- * The project a form belongs to, read from the form's name: a form called
- * "Tulip Comforts - Nov" files its leads under Tulip Comforts. The longest
+ * A project named in free text, either the form's hidden `project` field
+ * ("Tulip Comforts") or its name ("Tulip Comforts - Nov"). The longest
  * matching title wins, so "Saima Elite Enclave" beats a shorter "Saima Elite".
  * Featured projects win a tie, since they are what the CRM groups by.
  */
@@ -119,6 +119,23 @@ const pretty = (key: string) => {
 
 const STANDARD = new Set(['full_name', 'first_name', 'last_name', 'phone_number', 'email'])
 
+/** A hidden form field set to the project, e.g. project = Tulip Comforts. */
+const PROJECT_FIELD = /^project([ _-]?name)?$/i
+
+export function projectFieldValue(lead: GraphLead): string | undefined {
+  const field = (lead.field_data ?? []).find((f) => f?.name && PROJECT_FIELD.test(f.name.trim()))
+  return field?.values?.map((v) => String(v).trim()).find(Boolean) || undefined
+}
+
+/**
+ * Which project a lead belongs to: the form's hidden `project` field first,
+ * because it is set on purpose, then the form name. Unmatched → null; the lead
+ * is still saved.
+ */
+export function resolveProject(lead: GraphLead, formName: string | undefined, projects: ProjectOption[]) {
+  return matchProject(projectFieldValue(lead), projects) ?? matchProject(formName, projects)
+}
+
 /** Turn a Graph lead into CRM lead data. Pure, so it is unit-tested. */
 export function mapLead(lead: GraphLead, formName: string | undefined, project: ProjectOption | null) {
   const answers: [string, string][] = []
@@ -127,6 +144,9 @@ export function mapLead(lead: GraphLead, formName: string | undefined, project: 
     const value = (f.values ?? []).map((v) => String(v).trim()).filter(Boolean).join(', ')
     if (!f?.name || !value) continue
     get[f.name] = value
+    // The project field is routing, not an answer. It is only noted when it
+    // matched nothing, so a typo is visible on the lead.
+    if (PROJECT_FIELD.test(f.name.trim()) && project) continue
     if (!STANDARD.has(f.name)) answers.push([f.name, value])
   }
 
@@ -271,7 +291,7 @@ export async function ingestMetaLead(
   if (await alreadySaved(payload, leadgenId)) return 'duplicate'
   const lead = await graph<GraphLead>(leadgenId, { fields: LEAD_FIELDS })
   const name = await formName(lead.form_id)
-  const project = matchProject(name, await projectOptions(payload))
+  const project = resolveProject(lead, name, await projectOptions(payload))
   try {
     await payload.create({
       collection: 'leads',

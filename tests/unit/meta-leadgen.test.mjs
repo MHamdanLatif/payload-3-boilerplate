@@ -235,3 +235,30 @@ test('CAPI: a form lead is sent as a CRM conversion-leads event with its exact l
   assert.equal(web.user_data.lead_id, undefined)
   delete process.env.META_CAPI_ACCESS_TOKEN
 })
+
+test('hidden project field: wins over the form name, typos fall back and stay visible', () => {
+  const withField = (value, name = 'project') => ({ id: '9', field_data: [{ name: 'full_name', values: ['Z'] }, { name, values: [value] }] })
+  // The field decides even when the form name says something else.
+  assert.equal(lib.resolveProject(withField('Tulip Comforts'), 'Saima Elite Enclave form', projects).id, 3)
+  assert.equal(lib.resolveProject(withField('tulip-comforts'), undefined, projects).id, 3)
+  assert.equal(lib.resolveProject(withField('Saima Elite Enclave', 'Project Name'), undefined, projects).id, 2)
+  // A typo matches nothing, so the form name is used instead.
+  assert.equal(lib.resolveProject(withField('Tulp Comforts'), 'Saima Elite Enclave form', projects).id, 2)
+  assert.equal(lib.resolveProject(withField('Tulp Comforts'), 'Lead form 1', projects), null)
+  assert.equal(lib.projectFieldValue({ id: '1', field_data: [{ name: 'projects_you_like', values: ['x'] }] }), undefined)
+
+  // Matched: routing only, not an answer in the notes. Unmatched: kept in the notes.
+  assert.doesNotMatch(lib.mapLead(withField('Tulip Comforts'), 'f', projects[2]).notes, /Project/)
+  assert.match(lib.mapLead(withField('Tulp Comforts'), 'f', null).notes, /Project: Tulp Comforts/)
+})
+
+test('ingest: the hidden project field files the lead under that project', async () => {
+  process.env.META_LEADGEN_PAGE_TOKEN = 'page-token'
+  const lead = { id: '555', form_id: '43', field_data: [{ name: 'full_name', values: ['Q'] }, { name: 'project', values: ['Tulip Comforts'] }] }
+  const g = withGraph({ 555: lead, 43: { name: 'November lead form' } })
+  const { ingestMetaLead } = load('src/lib/meta-leadgen.ts', {}, { fetch: g.fetch })
+  const payload = stubPayload()
+  assert.equal(await ingestMetaLead(payload, '555'), 'created')
+  assert.equal(payload.created[0].acquiredProject, 3)
+  assert.equal(payload.created[0].sourceName, 'Tulip Comforts')
+})

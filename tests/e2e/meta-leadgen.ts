@@ -45,9 +45,11 @@ export async function verifyMetaLeadgen(page: Page) {
         { name: 'email', values: ['meta-e2e@example.com'] },
         { name: 'what_is_your_budget?', values: ['2 crore'] },
         { name: 'when_do_you_plan_to_buy?', values: ['This month'] },
+        // Hidden field set in the form; the form name below does not say the project.
+        { name: 'project', values: ['Meta Form Project E2E'] },
       ],
     },
-    [formId]: { name: 'Meta Form Project E2E - November' },
+    [formId]: { name: 'November lead form' },
   }
   const tokens: string[] = []
   const server = http.createServer((req, res) => {
@@ -106,6 +108,7 @@ export async function verifyMetaLeadgen(page: Page) {
       status: 'unqualified',
     })
     expect(lead.notes).toContain('When do you plan to buy: This month')
+    expect(lead.notes).not.toContain('Project:')
     // Not a hand-entered lead, so the new-lead notification and reminders apply.
     expect(lead.conversionSurface ?? null).not.toBe('crm-manual')
     expect(lead.brochureId).toBeTruthy()
