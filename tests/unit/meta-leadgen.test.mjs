@@ -32,7 +32,8 @@ function load(file, deps = {}, globals = {}) {
   return module.exports
 }
 
-const lib = load('src/lib/meta-leadgen.ts')
+const noFunnel = { './meta-crm-funnel': { reportCrmFunnel: async () => {} } }
+const lib = load('src/lib/meta-leadgen.ts', noFunnel)
 
 test('signature: accepts Meta HMAC of the exact bytes, rejects anything else', () => {
   const raw = Buffer.from('{"object":"page","entry":[]}')
@@ -177,10 +178,20 @@ test('ingest: fetches answers and form name, files under the project, saves once
   process.env.META_LEADGEN_PAGE_TOKEN = 'page-token'
   process.env.META_APP_SECRET = 'secret'
   const g = withGraph({ [graphLead.id]: { ...graphLead, form_id: '42' }, 42: { name: 'Tulip Comforts - Nov' } })
-  const { ingestMetaLead } = load('src/lib/meta-leadgen.ts', {}, { fetch: g.fetch })
+  const reported = []
+  const { ingestMetaLead } = load('src/lib/meta-leadgen.ts', {
+    './meta-crm-funnel': {
+      reportCrmFunnel: async (_payload, lead) => {
+        reported.push(lead.metaLeadId)
+        throw new Error('Meta down')
+      },
+    },
+  }, { fetch: g.fetch })
   const payload = stubPayload()
+  // A failed CRM event never fails the save, and a repeat delivery sends nothing.
   assert.equal(await ingestMetaLead(payload, graphLead.id), 'created')
   assert.equal(await ingestMetaLead(payload, graphLead.id), 'duplicate')
+  assert.deepEqual(reported, [graphLead.id])
   assert.equal(payload.created.length, 1)
   assert.equal(payload.created[0].acquiredProject, 3)
   assert.equal(payload.created[0].metaLeadId, graphLead.id)
@@ -189,7 +200,7 @@ test('ingest: fetches answers and form name, files under the project, saves once
 
 test('ingest: a Graph failure throws so the webhook answers 500 and Meta retries', async () => {
   process.env.META_LEADGEN_PAGE_TOKEN = 'page-token'
-  const { ingestMetaLead } = load('src/lib/meta-leadgen.ts', {}, { fetch: withGraph({}).fetch })
+  const { ingestMetaLead } = load('src/lib/meta-leadgen.ts', noFunnel, { fetch: withGraph({}).fetch })
   await assert.rejects(ingestMetaLead(stubPayload(), '777'), /Graph 404/)
 })
 
@@ -203,7 +214,7 @@ test('backup sync: saves only leads the CRM does not have yet', async () => {
     100: { id: '100', form_id: '42', field_data: [{ name: 'full_name', values: ['A'] }, { name: 'phone_number', values: ['03001112222'] }] },
     101: { id: '101', form_id: '42', field_data: [{ name: 'full_name', values: ['B'] }] },
   })
-  const { syncRecentMetaLeads } = load('src/lib/meta-leadgen.ts', {}, { fetch: g.fetch })
+  const { syncRecentMetaLeads } = load('src/lib/meta-leadgen.ts', noFunnel, { fetch: g.fetch })
   const payload = stubPayload([{ metaLeadId: '100' }])
   const res = await syncRecentMetaLeads(payload)
   assert.deepEqual({ ...res }, { checked: 2, created: 1, failed: 0 })
@@ -233,6 +244,9 @@ test('CAPI: a form lead is sent as a CRM conversion-leads event with its exact l
   const web = JSON.parse(body).data[0]
   assert.equal(web.action_source, 'website')
   assert.equal(web.user_data.lead_id, undefined)
+
+  await sendCapiEvent({ eventName: 'CRM_NewLead', leadId: '1234567890123456', phone: 'Not provided' })
+  assert.equal(JSON.parse(body).data[0].user_data.ph, undefined)
   delete process.env.META_CAPI_ACCESS_TOKEN
 })
 
@@ -256,7 +270,7 @@ test('ingest: the hidden project field files the lead under that project', async
   process.env.META_LEADGEN_PAGE_TOKEN = 'page-token'
   const lead = { id: '555', form_id: '43', field_data: [{ name: 'full_name', values: ['Q'] }, { name: 'project', values: ['Tulip Comforts'] }] }
   const g = withGraph({ 555: lead, 43: { name: 'November lead form' } })
-  const { ingestMetaLead } = load('src/lib/meta-leadgen.ts', {}, { fetch: g.fetch })
+  const { ingestMetaLead } = load('src/lib/meta-leadgen.ts', noFunnel, { fetch: g.fetch })
   const payload = stubPayload()
   assert.equal(await ingestMetaLead(payload, '555'), 'created')
   assert.equal(payload.created[0].acquiredProject, 3)

@@ -2,6 +2,7 @@ import type { CollectionAfterChangeHook, Payload } from 'payload'
 import type { Lead } from '@/payload-types'
 import { sendCapiEvent } from '@/lib/meta-capi'
 import { isQualifiedLead } from '@/lib/lead-status'
+import { reportCrmFunnel } from '@/lib/meta-crm-funnel'
 
 /**
  * The heart of the native CRM.
@@ -46,7 +47,8 @@ function nowIso(): string {
 }
 
 /**
- * Which Meta CAPI event, if any, a status change should send.
+ * Which Meta CAPI event, if any, a website lead's status change should send.
+ * Instant Form leads use their own funnel events: src/lib/meta-crm-funnel.ts.
  *
  * Two signals only, both about lead quality:
  *   • Qualified, Site Visited and Closed Won are all qualified leads. Meta hears
@@ -90,6 +92,7 @@ async function onStatusChange(
   const now = doc.status
   const prev = previousDoc?.status
   if (now === prev) return
+  if (doc.metaLeadId) return reportCrmFunnel(payload, doc, previousDoc)
   const eventName = capiEventForStatus(now, prev)
   if (!eventName) return
 
@@ -103,7 +106,6 @@ async function onStatusChange(
     fbclid: doc.fbclid,
     clientIp: doc.clientIp,
     userAgent: doc.userAgent,
-    leadId: doc.metaLeadId,
     customData: {
       lead_status: now,
       lead_source: doc.metaAdName || doc.source || doc.sourceKind || 'website',

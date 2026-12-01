@@ -1,5 +1,6 @@
 import crypto from 'crypto'
 import type { Payload } from 'payload'
+import { reportCrmFunnel } from './meta-crm-funnel'
 
 /**
  * Meta Instant Form (Lead Ads) leads, saved straight into the CRM.
@@ -20,13 +21,13 @@ import type { Payload } from 'payload'
  *   META_LEADGEN_VERIFY_TOKEN any string, typed into the webhook setup in Meta
  *   META_LEADGEN_PAGE_TOKEN   Page access token with leads_retrieval
  *   META_PAGE_ID              Page whose forms the backup sync walks
- *   META_GRAPH_VERSION        shared with CAPI (default v21.0)
+ *   META_GRAPH_VERSION        shared with CAPI (default v27.0)
  *   META_GRAPH_BASE           tests only: points the Graph calls at a stub
  */
 
 const TIMEOUT_MS = 10_000
 const graphBase = () =>
-  `${(process.env.META_GRAPH_BASE || 'https://graph.facebook.com').replace(/\/$/, '')}/${process.env.META_GRAPH_VERSION || 'v21.0'}`
+  `${(process.env.META_GRAPH_BASE || 'https://graph.facebook.com').replace(/\/$/, '')}/${process.env.META_GRAPH_VERSION || 'v27.0'}`
 
 export function leadgenConfigured(): boolean {
   return Boolean(process.env.META_APP_SECRET && process.env.META_LEADGEN_PAGE_TOKEN)
@@ -293,11 +294,16 @@ export async function ingestMetaLead(
   const name = await formName(lead.form_id)
   const project = resolveProject(lead, name, await projectOptions(payload))
   try {
-    await payload.create({
+    const saved = await payload.create({
       collection: 'leads',
       data: mapLead({ ...lead, id: leadgenId }, name, project) as never,
       overrideAccess: true,
     })
+    // After the save has committed, and detached: a slow Meta reply must not hold
+    // up the webhook or make it retry.
+    void reportCrmFunnel(payload, saved).catch((e) =>
+      payload.logger.warn(`[meta-leadgen] CRM event failed: ${(e as Error).message}`),
+    )
     return 'created'
   } catch (e) {
     // The webhook and the backup sync raced; the other one saved it.

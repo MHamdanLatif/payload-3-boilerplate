@@ -119,6 +119,20 @@ export async function verifyMetaLeadgen(page: Page) {
 
     expect(tokens.every((t) => t === 'e2e-page-token')).toBeTruthy()
 
+    // The CRM funnel event is attempted after the save and logged on the lead.
+    // Sending is disabled in e2e, so the log says so.
+    const capiLog = async () => {
+      const doc = await (await page.request.get(`/api/leads/${lead.id}?depth=0`)).json()
+      return `${doc.status}: ${doc.capiEventName} ${doc.capiStatus}`
+    }
+    await expect.poll(capiLog).toBe('unqualified: CRM_NewLead not-configured')
+    // Junk retries the unsent CRM_NewLead first, replacing this log value.
+    const junked = await page.request.patch(`/api/leads/${lead.id}`, {
+      data: { status: 'junk', capiStatus: 'e2e placeholder' },
+    })
+    expect(junked.ok(), await junked.text()).toBeTruthy()
+    await expect.poll(capiLog).toBe('junk: CRM_NewLead not-configured')
+
     // It shows on the CRM dashboard as a Meta instant form lead.
     await page.goto(`/leads-dashboard/${lead.id}`)
     await expect(page.getByText('Meta Form E2E').first()).toBeVisible()

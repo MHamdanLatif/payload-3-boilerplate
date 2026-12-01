@@ -6,14 +6,14 @@ import crypto from 'crypto'
  * Env:
  *   META_CAPI_ACCESS_TOKEN     — CAPI access token (system user)
  *   META_PIXEL_ID              — pixel / dataset id (defaults to the public pixel)
- *   META_GRAPH_VERSION         — Graph version (default 'v21.0')
+ *   META_GRAPH_VERSION         — Graph version (default 'v27.0')
  *   META_CAPI_TEST_EVENT_CODE  — optional, to see events in Test Events
  *
  * User identifiers (phone/email) are SHA-256 hashed as Meta requires. `event_id`
  * is passed through so a server event dedupes against the browser Pixel event.
  * Best-effort: never throws, returns a status string for logging on the lead.
  */
-const VERSION = process.env.META_GRAPH_VERSION || 'v21.0'
+const VERSION = process.env.META_GRAPH_VERSION || 'v27.0'
 const PIXEL_ID =
   process.env.META_PIXEL_ID || process.env.NEXT_PUBLIC_META_PIXEL_ID || '1007386375371716'
 const TIMEOUT_MS = 6000
@@ -47,7 +47,9 @@ export async function sendCapiEvent(opts: {
 
   const user_data: Record<string, unknown> = {}
   if (opts.email) user_data.em = [sha256(normEmail(opts.email))]
-  if (opts.phone) user_data.ph = [sha256(normPhone(opts.phone))]
+  // Form leads without a phone are stored as "Not provided", which has no digits.
+  const phone = opts.phone ? normPhone(opts.phone) : ''
+  if (phone) user_data.ph = [sha256(phone)]
   // Prefer a stored _fbc; otherwise synthesise it from the click id.
   let fbc = opts.fbc || undefined
   if (!fbc && opts.fbclid) fbc = `fb.1.${Date.now()}.${opts.fbclid}`
