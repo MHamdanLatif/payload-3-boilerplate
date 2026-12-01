@@ -169,7 +169,7 @@ Leads from Meta Instant Forms (Lead Ads) are saved to the CRM automatically and 
 **One-time setup (Meta)**
 
 1. In [developers.facebook.com](https://developers.facebook.com), create a **Business** app owned by the Lateef Properties Business Manager (the same business that owns the Page).
-2. Business Settings → **System users**: give the system user the app and the Page, then **Generate token** for the app with `leads_retrieval`, `pages_show_list`, `pages_read_engagement`, `pages_manage_metadata` and `ads_read`. Use that token to get the Page's own token (`GET /me/accounts` → the Page's `access_token`) and set it as `META_LEADGEN_PAGE_TOKEN`.
+2. Business Settings → **System users**: give the system user the app and the Page, then **Generate token** for the app with `leads_retrieval`, `pages_show_list`, `pages_read_engagement`, `pages_manage_metadata`, `ads_management` and `pages_manage_ads` (add these permissions to the app first, or they will not be offered). Use that token to get the Page's own token (`GET /me/accounts` → the Page's `access_token`) and set it as `META_LEADGEN_PAGE_TOKEN`.
 3. Railway variables: `META_APP_SECRET` (app → App settings → Basic), `META_LEADGEN_VERIFY_TOKEN` (any long random string), `META_LEADGEN_PAGE_TOKEN`, `META_PAGE_ID`. Redeploy.
 4. App → **Webhooks** → Page → callback `https://lateefproperties.com/api/meta/leadgen`, verify token as above → subscribe to **leadgen**. Then subscribe the Page to the app (`POST /{page-id}/subscribed_apps?subscribed_fields=leadgen` with the Page token).
 5. If the Page uses **Leads Access Manager** (Business Settings → Integrations → Leads Access), give the app access.
