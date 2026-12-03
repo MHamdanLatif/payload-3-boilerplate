@@ -9,6 +9,7 @@ const channels: Record<string, string> = {
   'instagram-organic': 'Organic — Instagram',
   direct: 'Direct website visit',
   whatsapp: 'WhatsApp enquiry',
+  'whatsapp-ads': 'Paid — WhatsApp ads (Meta)',
   call: 'Phone enquiry',
   referral: 'Referral',
   manual: 'Manually added',
@@ -45,6 +46,7 @@ const legacySurfaces: Record<string, string> = {
 /** A page/form is not evidence of paid traffic. Preserve unknown attribution. */
 export function leadChannelLabel(lead: Attribution): string {
   if (lead.source === 'call' && lead.acquisitionSource === 'manual') return channels.call
+  if (lead.source === 'whatsapp-ads') return channels['whatsapp-ads']
   if (lead.acquisitionSource && channels[lead.acquisitionSource])
     return channels[lead.acquisitionSource]
   if (lead.sourceKind === 'meta-ad' || lead.metaAdName) return channels['meta-ads']

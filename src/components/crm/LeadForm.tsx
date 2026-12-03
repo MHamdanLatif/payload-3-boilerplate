@@ -7,6 +7,7 @@ export function ManualLeadForm({ projects }: { projects: { id: string; title: st
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [duplicates, setDuplicates] = useState<Duplicate[]>([])
+  const [other, setOther] = useState(false)
   const router = useRouter()
   return (
     <form
@@ -68,6 +69,7 @@ export function ManualLeadForm({ projects }: { projects: { id: string; title: st
           className="crm-field"
           required
           defaultValue=""
+          onChange={(event) => setOther(event.target.value === 'other')}
         >
           <option value="" disabled>
             Choose a project
@@ -77,17 +79,35 @@ export function ManualLeadForm({ projects }: { projects: { id: string; title: st
               {p.title}
             </option>
           ))}
+          <option value="other">Other</option>
         </select>
       </label>
+      {other && (
+        <label className="crm-label">
+          Listing or client name
+          <input
+            name="otherProject"
+            className="crm-field"
+            placeholder="e.g. 3-bed flat, Clifton (Mr. Ahmed)"
+            required
+            maxLength={120}
+          />
+        </label>
+      )}
       <label className="crm-label">
         Source
         <select aria-label="Source" name="source" className="crm-field" defaultValue="whatsapp">
           <option value="whatsapp">WhatsApp</option>
+          <option value="whatsapp-ads">WhatsApp Ads</option>
           <option value="call">Call</option>
           <option value="referral">Referral</option>
         </select>
       </label>
-      <p className="crm-muted">We will take care of the project details and brochure link.</p>
+      <p className="crm-muted">
+        {other
+          ? 'Leads under Other have no brochure link; share details with the client directly.'
+          : 'We will take care of the project details and brochure link.'}
+      </p>
       {error && (
         <p role="alert" className="crm-error">
           {error}
@@ -114,7 +134,7 @@ export function ManualLeadForm({ projects }: { projects: { id: string; title: st
           </button>
         </div>
       )}
-      <button className="crm-button" disabled={busy || !projects.length}>
+      <button className="crm-button" disabled={busy}>
         {busy ? 'Adding lead...' : 'Add lead'}
       </button>
     </form>

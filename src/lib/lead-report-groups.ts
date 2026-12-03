@@ -21,7 +21,7 @@ export type ReportMarketed = { id: number; slug?: string | null; linkedProject?:
 export type ProjectKey = `p:${number}` | 'general' | 'other'
 
 export const GENERAL_LABEL = 'General enquiry (website)'
-export const OTHER_LABEL = 'Other (old listing leads)'
+export const OTHER_LABEL = 'Other (listings & old leads)'
 
 const relId = (rel: unknown): number | null => {
   if (typeof rel === 'number') return rel
@@ -172,6 +172,8 @@ function otherDetail(l: L): string {
 export function sourcePath(l: L): string[] {
   const c = channelOf(l)
   if (c === 'meta') {
+    // Click-to-WhatsApp ad leads are added by hand, with no campaign details to break down.
+    if (l.source === 'whatsapp-ads') return [channelLabel(c), 'WhatsApp ads (added by hand)']
     const m = metaPath(l)
     return [channelLabel(c), m.campaign, m.adSet, m.ad]
   }

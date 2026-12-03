@@ -37,11 +37,13 @@ export default async function CrmHome({ searchParams }: { searchParams: Promise<
   if (filters.project && /^\d+$/.test(filters.project))
     and.push({ currentInterestedProject: { equals: Number(filters.project) } })
   if (
-    ['whatsapp', 'call', 'referral', 'meta-ads', 'google-organic'].includes(filters.source || '')
+    ['whatsapp', 'whatsapp-ads', 'call', 'referral', 'meta-ads', 'google-organic'].includes(
+      filters.source || '',
+    )
   ) {
     and.push(
-      filters.source === 'call'
-        ? { source: { equals: 'call' } }
+      filters.source === 'call' || filters.source === 'whatsapp-ads'
+        ? { source: { equals: filters.source } }
         : {
             or: [
               { source: { equals: filters.source } },
@@ -186,6 +188,7 @@ export default async function CrmHome({ searchParams }: { searchParams: Promise<
               <select className="crm-field" name="source" defaultValue={filters.source || ''}>
                 <option value="">All sources</option>
                 <option value="whatsapp">WhatsApp</option>
+                <option value="whatsapp-ads">WhatsApp Ads</option>
                 <option value="call">Call</option>
                 <option value="referral">Referral</option>
                 <option value="meta-ads">Paid - Meta ads</option>

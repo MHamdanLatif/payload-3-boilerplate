@@ -56,11 +56,12 @@ test('manual project options show linked projects once and preserve standalone p
 test('manual entry normalizes phones and derives source/project attribution', () => {
   assert.equal(input.contactInput({ name: ' Ali ', phone: '03001234567' }).phone, '+923001234567')
   assert.equal(input.contactInput({ name: ' Ali ', phone: '03001234567' }).name, 'Ali')
-  for (const source of ['whatsapp', 'call', 'referral']) {
+  const acquisition = { whatsapp: 'whatsapp', 'whatsapp-ads': 'meta-ads', call: 'manual', referral: 'referral' }
+  for (const source of Object.keys(acquisition)) {
     const data = input.manualAttribution(source, { id: 5, title: 'Tulip', slug: 'tulip' })
     assert.equal(data.sourceSlug, 'tulip')
     assert.equal(data.source, source)
-    assert.equal(data.acquisitionSource, source === 'call' ? 'manual' : source)
+    assert.equal(data.acquisitionSource, acquisition[source])
     assert.equal(data.conversionSurface, 'crm-manual')
     assert.equal(data.acquiredProject, 5)
   }
@@ -161,6 +162,24 @@ test('invalid projects and source values never create a lead', async () => {
   ])
     assert.equal((await f.post(request(data))).status, 400)
   assert.equal(f.writes.length, 0)
+})
+
+test('"Other" saves a named listing with no project link', async () => {
+  const f = fixture()
+  const response = await f.post(
+    request({ ...body, project: 'other', otherProject: '  Clifton flat (Mr. Ahmed) ', source: 'whatsapp-ads' }),
+  )
+  assert.equal(response.status, 201)
+  const data = f.writes[0].data
+  assert.equal(data.sourceKind, 'listing')
+  assert.equal(data.sourceName, 'Clifton flat (Mr. Ahmed)')
+  assert.equal(data.acquiredProject, undefined)
+  assert.equal(data.currentInterestedProject, undefined)
+  assert.equal(data.source, 'whatsapp-ads')
+  assert.equal(data.acquisitionSource, 'meta-ads')
+  for (const otherProject of [undefined, '   ', 'x'.repeat(121)])
+    assert.equal((await f.post(request({ ...body, project: 'other', otherProject }))).status, 400)
+  assert.equal(f.writes.length, 1)
 })
 
 test('manual marketed leads keep their identity even when featured IDs collide', async () => {

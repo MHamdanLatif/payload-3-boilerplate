@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getPayload } from 'payload'
 import config from '@payload-config'
-import { contactInput, manualAttribution, projectId } from '@/lib/crm-input'
+import { contactInput, manualAttribution, otherProjectName, projectId } from '@/lib/crm-input'
 import { getServerSideURL } from '@/utilities/getURL'
 import { phoneKey } from '@/lib/phone-key'
 import { leadsWithPhoneKey } from '@/lib/lead-duplicates'
@@ -19,16 +19,24 @@ export async function POST(req: Request) {
     if (!body || typeof body !== 'object' || Array.isArray(body))
       throw new Error('Invalid lead details.')
     const contact = contactInput(body)
+    const other = body.project === 'other'
     const marketed = typeof body.project === 'string' && /^marketed:[1-9]\d*$/.test(body.project)
-    const id = projectId(marketed ? body.project.slice('marketed:'.length) : body.project)
-    if (!id) throw new Error('Choose the project they are interested in.')
-    const project = await payload.findByID({
-      collection: marketed ? 'marketed-projects' : 'featured-projects',
-      id,
-      depth: 0,
-      overrideAccess: false,
-      user,
-    })
+    let attribution
+    if (other) {
+      // A listing or client not in the CRM: kept by name only.
+      attribution = manualAttribution(body.source, { title: otherProjectName(body.otherProject) }, 'listing')
+    } else {
+      const id = projectId(marketed ? body.project.slice('marketed:'.length) : body.project)
+      if (!id) throw new Error('Choose the project they are interested in.')
+      const project = await payload.findByID({
+        collection: marketed ? 'marketed-projects' : 'featured-projects',
+        id,
+        depth: 0,
+        overrideAccess: false,
+        user,
+      })
+      attribution = manualAttribution(body.source, project, marketed ? 'marketed-project' : 'project')
+    }
     // Warn about earlier enquiries from the same number. Saving anyway is allowed: a new
     // enquiry (another project, a new source) is kept as its own record and never merged.
     if (body.confirmDuplicate !== true) {
@@ -37,7 +45,7 @@ export async function POST(req: Request) {
     }
     const data = {
       ...contact,
-      ...manualAttribution(body.source, project, marketed ? 'marketed-project' : 'project'),
+      ...attribution,
       status: 'unqualified' as const,
     }
     const lead = await payload.create({ collection: 'leads', data, overrideAccess: false, user })
