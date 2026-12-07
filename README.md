@@ -183,6 +183,10 @@ New-lead CRM app notifications offer **Send brochure** and **WhatsApp** actions 
 
 The leads dashboard, activity timestamps, CSV timestamps, and date filters use Pakistan time (PKT, UTC+5). The CRM Reports page and leads CSV count every lead and brochure open in range (no row caps); invalid from/to dates are ignored. The leads CSV writes times as PKT YYYY-MM-DD HH:mm, starts with a UTF-8 BOM, prefixes formula-like cells with an apostrophe, and writes phone numbers as apostrophe-prefixed text so the + and leading zeros survive in Excel. The e2e suite checks CRM chat actions and timezone rendering with owner notifications and CAPI disabled.
 
+### CRM data in Claude Desktop (read-only)
+
+`GET /api/crm/insights` returns lead outcomes (status, reason, project, Meta campaign / ad set / ad, brochure engagement) through the same loader as the Reports page, so the numbers match. It never returns names, phone numbers, emails or IPs; conversation notes are opt-in with phone numbers masked. It is protected by a `CRM_INSIGHTS_TOKEN` bearer token (at least 32 characters) and answers 404 while that variable is unset. `tools/crm-mcp` is a dependency-free MCP server that lets Claude Desktop query it; setup is in [tools/crm-mcp/README.md](tools/crm-mcp/README.md). Unit tests: `node --test tests/unit/lead-insights.test.mjs`.
+
 ## Useful Resources
 
 - **Blog post about this template**: [Read here](https://funkyton.com/payload-cms/)
