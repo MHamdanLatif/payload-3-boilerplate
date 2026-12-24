@@ -53,7 +53,33 @@ async function verifyCrmActions(page: Page) {
   expect(csv).toContain('Brochure Sent (PKT)')
   // Exports write Pakistan time as YYYY-MM-DD HH:mm (see README, CSV exports).
   expect(csv).toContain('2026-09-14 01:30')
+  await verifyStarredLeads(page, lead.id, lead.name)
   expect((await page.request.delete(`/api/leads/${lead.id}`)).ok()).toBeTruthy()
+}
+
+// A starred lead is pinned above newer leads until it is unstarred.
+async function verifyStarredLeads(page: Page, id: number, name: string) {
+  const newer = await page.request.post('/api/leads', {
+    data: { name: 'CRM newer lead', phone: '03007654321', sourceKind: 'listing' },
+  })
+  expect(newer.ok()).toBeTruthy()
+  const { doc: newerLead } = await newer.json()
+  const firstCard = () => page.getByRole('article').first().getByRole('heading', { level: 2 })
+  await page.goto('/leads-dashboard')
+  await expect(firstCard()).toHaveText('CRM newer lead')
+  const card = page.getByRole('article').filter({ has: page.getByRole('heading', { name, exact: true }) })
+  await card.getByRole('button', { name: 'Star lead (pin to top)' }).click()
+  await expect(firstCard()).toHaveText(name)
+  await expect(
+    page.getByRole('article').first().getByRole('button', { name: 'Unstar lead (unpin from top)' }),
+  ).toHaveAttribute('aria-pressed', 'true')
+  await page.reload()
+  await expect(firstCard()).toHaveText(name)
+  expect((await (await page.request.get(`/api/leads/${id}?depth=0`)).json()).starred).toBe(true)
+  await page.getByRole('article').first().getByRole('button', { name: 'Unstar lead (unpin from top)' }).click()
+  await expect(firstCard()).toHaveText('CRM newer lead')
+  expect((await (await page.request.get(`/api/leads/${id}?depth=0`)).json()).starred).toBe(false)
+  expect((await page.request.delete(`/api/leads/${newerLead.id}`)).ok()).toBeTruthy()
 }
 
 async function maybeFill(page: Page, label: RegExp, value: string) {

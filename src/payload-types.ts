@@ -1636,6 +1636,7 @@ export interface Lead {
         | 'junk'
       )
     | null;
+  starred?: boolean | null;
   /**
    * Why this lead is not moving forward - covers Not a Fit and Invalid / Junk. Optional, and never required: a blocked save is worse than a missing note.
    */
@@ -1782,6 +1783,9 @@ export interface Lead {
    * Ad / campaign name, for leads synced from a Meta Instant Form.
    */
   metaAdName?: string | null;
+  /**
+   * Meta Instant Form lead ID. Set automatically.
+   */
   metaLeadId?: string | null;
   brochureHeadline?: string | null;
   brochurePdfPrimary?: (number | null) | Media;
@@ -3531,6 +3535,7 @@ export interface PaymentPlanLeadsSelect<T extends boolean = true> {
  */
 export interface LeadsSelect<T extends boolean = true> {
   status?: T;
+  starred?: T;
   unqualifiedReason?: T;
   acquiredProject?: T;
   currentInterestedProject?: T;

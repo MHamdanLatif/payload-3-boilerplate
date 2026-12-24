@@ -6,6 +6,7 @@ import { parsePhoneNumberFromString } from 'libphonenumber-js'
 import { crmSession, crmProjects } from '@/lib/crm-server'
 import { LEAD_STATUSES, statusLabel } from '@/lib/lead-status'
 import { MarkContactedButton } from '@/components/crm/MarkContactedButton'
+import { StarLeadButton } from '@/components/crm/StarLeadButton'
 import { phoneKeyCounts } from '@/lib/lead-duplicates'
 
 type Filters = {
@@ -65,7 +66,8 @@ export default async function CrmHome({ searchParams }: { searchParams: Promise<
       limit: 24,
       page,
       depth: 1,
-      sort: filters.view === 'followups' ? 'followUpAt' : '-createdAt',
+      // Starred leads are pinned above everything else, in every view.
+      sort: ['-starred', filters.view === 'followups' ? 'followUpAt' : '-createdAt'],
       overrideAccess: false,
       user,
       select: {
@@ -73,6 +75,7 @@ export default async function CrmHome({ searchParams }: { searchParams: Promise<
         phone: true,
         phoneKey: true,
         status: true,
+        starred: true,
         sourceName: true,
         source: true,
         acquisitionSource: true,
@@ -240,7 +243,8 @@ export default async function CrmHome({ searchParams }: { searchParams: Promise<
               : null
           const phone = parsePhoneNumberFromString(lead.phone, 'PK')
           return (
-            <article key={lead.id} className="crm-card">
+            <article key={lead.id} className={'crm-card' + (lead.starred ? ' starred' : '')}>
+              <StarLeadButton id={lead.id} starred={Boolean(lead.starred)} />
               <Link className="crm-card-link" href={'/leads-dashboard/' + lead.id}>
                 <div className="crm-row">
                   <h2>{lead.name}</h2>

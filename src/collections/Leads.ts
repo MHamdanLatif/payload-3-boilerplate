@@ -71,6 +71,18 @@ export const Leads: CollectionConfig = {
       },
     },
     {
+      // Pins the lead to the top of the CRM list until it is unstarred. Shared by
+      // everyone who uses the CRM, not per user. Never NULL in practice (the
+      // column default fills existing rows, defaultValue fills new ones), which
+      // matters because a NULL would sort above `true` in a descending sort.
+      name: 'starred',
+      type: 'checkbox',
+      label: 'Starred (pinned to top)',
+      defaultValue: false,
+      index: true,
+      admin: { position: 'sidebar' },
+    },
+    {
       name: 'unqualifiedReason',
       type: 'textarea',
       label: 'Reason not proceeding',

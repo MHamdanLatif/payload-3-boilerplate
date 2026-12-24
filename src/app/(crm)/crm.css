@@ -176,6 +176,45 @@
   display: block;
   padding: 18px;
 }
+/* Star sits in front of the lead name; the card link leaves room for it. */
+.crm-card {
+  position: relative;
+}
+.crm-card .crm-card-link h2 {
+  padding-left: 30px;
+}
+.crm-star {
+  position: absolute;
+  top: 12px;
+  left: 10px;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: 10px;
+  color: hsl(var(--brand-deep) / 0.35);
+}
+.crm-star:hover {
+  color: hsl(var(--gold));
+  background: hsl(var(--gold) / 0.12);
+}
+.crm-star.on {
+  color: hsl(var(--gold));
+}
+.crm-star:disabled {
+  opacity: 0.6;
+}
+.crm-star-error {
+  display: block;
+  padding: 8px 18px 0;
+  font-size: 12px;
+  color: rgb(185 28 28);
+}
+.crm-card.starred {
+  border-color: hsl(var(--gold) / 0.6);
+  background: hsl(var(--gold) / 0.05);
+}
 .crm-card h2 {
   font-size: 18px;
   font-weight: 650;

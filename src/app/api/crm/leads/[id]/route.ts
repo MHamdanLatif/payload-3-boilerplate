@@ -26,6 +26,10 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
       if (typeof body.followUpAt !== 'string') throw new Error('Choose a reminder date and time.')
       data.followUpAt = body.followUpAt
     }
+    if ('starred' in body) {
+      if (typeof body.starred !== 'boolean') throw new Error('Invalid lead details.')
+      data.starred = body.starred
+    }
     if ('name' in body || 'phone' in body) Object.assign(data, contactInput(body))
     if ('status' in body) {
       if (!LEAD_STATUSES.includes(body.status)) throw new Error('Choose a valid status.')
